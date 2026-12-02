@@ -1,0 +1,61 @@
+name: Multi Environment Terraform Deployment
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  dev:
+    name: Deploy to Dev
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        run: terraform -chdir=terraform init
+
+      - name: Terraform Apply - Dev
+        run: terraform -chdir=terraform apply -auto-approve -var-file=dev.tfvars
+
+  stage:
+    name: Deploy to Stage
+    needs: dev
+    runs-on: ubuntu-latest
+    environment: stage
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        run: terraform -chdir=terraform init
+
+      - name: Terraform Apply - Stage
+        run: terraform -chdir=terraform apply -auto-approve -var-file=stage.tfvars
+
+  prod:
+    name: Deploy to Prod
+    needs: stage
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        run: terraform -chdir=terraform init
+
+      - name: Terraform Apply - Prod
+        run: terraform -chdir=terraform apply -auto-approve -var-file=prod.tfvars
