@@ -7,10 +7,39 @@ on:
   workflow_dispatch:
 
 jobs:
+  validate:
+    name: Validate - ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        environment:
+          - dev
+          - stage
+          - prod
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        run: terraform -chdir=terraform init
+
+      - name: Terraform Validate
+        run: terraform -chdir=terraform validate
+
+      - name: Terraform Plan
+        run: terraform -chdir=terraform plan -var-file=${{ matrix.environment }}.tfvars
+
   dev:
     name: Deploy to Dev
+    needs: validate
     runs-on: ubuntu-latest
     environment: dev
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -29,6 +58,7 @@ jobs:
     needs: dev
     runs-on: ubuntu-latest
     environment: stage
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -47,6 +77,7 @@ jobs:
     needs: stage
     runs-on: ubuntu-latest
     environment: prod
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
