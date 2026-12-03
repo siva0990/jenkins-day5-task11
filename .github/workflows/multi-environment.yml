@@ -34,7 +34,12 @@ jobs:
         uses: hashicorp/setup-terraform@v3
 
       - name: Terraform Init
-        run: terraform -chdir=terraform init
+        run: |
+          terraform -chdir=terraform init -reconfigure \
+            -backend-config="bucket=siva-task11-tfstate-590852515231" \
+            -backend-config="key=task11/${{ matrix.environment }}/terraform.tfstate" \
+            -backend-config="region=us-east-1" \
+            -backend-config="use_lockfile=true"
 
       - name: Terraform Validate
         run: terraform -chdir=terraform validate
@@ -62,7 +67,21 @@ jobs:
         uses: hashicorp/setup-terraform@v3
 
       - name: Terraform Init
-        run: terraform -chdir=terraform init
+        run: |
+          terraform -chdir=terraform init -reconfigure \
+            -backend-config="bucket=siva-task11-tfstate-590852515231" \
+            -backend-config="key=task11/dev/terraform.tfstate" \
+            -backend-config="region=us-east-1" \
+            -backend-config="use_lockfile=true"
+
+      - name: Import existing dev bucket
+        run: |
+          if ! terraform -chdir=terraform state show 'aws_s3_bucket.environment["dev"]' >/dev/null 2>&1; then
+            terraform -chdir=terraform import \
+              -var-file=dev.tfvars \
+              'aws_s3_bucket.environment["dev"]' \
+              siva-task11-590852515231-dev
+          fi
 
       - name: Terraform Apply
         run: terraform -chdir=terraform apply -auto-approve -var-file=dev.tfvars
@@ -86,7 +105,12 @@ jobs:
         uses: hashicorp/setup-terraform@v3
 
       - name: Terraform Init
-        run: terraform -chdir=terraform init
+        run: |
+          terraform -chdir=terraform init -reconfigure \
+            -backend-config="bucket=siva-task11-tfstate-590852515231" \
+            -backend-config="key=task11/stage/terraform.tfstate" \
+            -backend-config="region=us-east-1" \
+            -backend-config="use_lockfile=true"
 
       - name: Terraform Apply
         run: terraform -chdir=terraform apply -auto-approve -var-file=stage.tfvars
@@ -110,7 +134,12 @@ jobs:
         uses: hashicorp/setup-terraform@v3
 
       - name: Terraform Init
-        run: terraform -chdir=terraform init
+        run: |
+          terraform -chdir=terraform init -reconfigure \
+            -backend-config="bucket=siva-task11-tfstate-590852515231" \
+            -backend-config="key=task11/prod/terraform.tfstate" \
+            -backend-config="region=us-east-1" \
+            -backend-config="use_lockfile=true"
 
       - name: Terraform Apply
         run: terraform -chdir=terraform apply -auto-approve -var-file=prod.tfvars
