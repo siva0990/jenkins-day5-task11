@@ -14,6 +14,7 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    environment: ${{ matrix.environment }}
 
     strategy:
       matrix:
@@ -22,18 +23,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::590852515231:role/siva-github-actions-tf-role
           aws-region: us-east-1
 
-      - uses: hashicorp/setup-terraform@v3
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
 
-      - run: terraform -chdir=terraform init
+      - name: Terraform Init
+        run: terraform -chdir=terraform init
 
-      - run: terraform -chdir=terraform validate
+      - name: Terraform Validate
+        run: terraform -chdir=terraform validate
 
-      - run: terraform -chdir=terraform plan -var-file=${{ matrix.environment }}.tfvars
+      - name: Terraform Plan
+        run: terraform -chdir=terraform plan -var-file=${{ matrix.environment }}.tfvars
 
   deploy-dev:
     needs: plan
@@ -44,16 +50,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::590852515231:role/siva-github-actions-tf-role
           aws-region: us-east-1
 
-      - uses: hashicorp/setup-terraform@v3
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
 
-      - run: terraform -chdir=terraform init
+      - name: Terraform Init
+        run: terraform -chdir=terraform init
 
-      - run: terraform -chdir=terraform apply -auto-approve -var-file=dev.tfvars
+      - name: Terraform Apply
+        run: terraform -chdir=terraform apply -auto-approve -var-file=dev.tfvars
 
   deploy-stage:
     needs: deploy-dev
@@ -63,16 +73,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::590852515231:role/siva-github-actions-tf-role
           aws-region: us-east-1
 
-      - uses: hashicorp/setup-terraform@v3
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
 
-      - run: terraform -chdir=terraform init
+      - name: Terraform Init
+        run: terraform -chdir=terraform init
 
-      - run: terraform -chdir=terraform apply -auto-approve -var-file=stage.tfvars
+      - name: Terraform Apply
+        run: terraform -chdir=terraform apply -auto-approve -var-file=stage.tfvars
 
   deploy-prod:
     needs: deploy-stage
@@ -82,14 +96,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::590852515231:role/siva-github-actions-tf-role
           aws-region: us-east-1
 
-      - uses: hashicorp/setup-terraform@v3
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
 
-      - run: terraform -chdir=terraform init
+      - name: Terraform Init
+        run: terraform -chdir=terraform init
 
-      - run: terraform -chdir=terraform apply -auto-approve -var-file=prod.tfvars
+      - name: Terraform Apply
+        run: terraform -chdir=terraform apply -auto-approve -var-file=prod.tfvars
 
