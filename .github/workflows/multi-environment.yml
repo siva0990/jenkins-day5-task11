@@ -74,15 +74,6 @@ jobs:
             -backend-config="region=us-east-1" \
             -backend-config="use_lockfile=true"
 
-      - name: Import existing dev bucket
-        run: |
-          if ! terraform -chdir=terraform state show 'aws_s3_bucket.environment["dev"]' >/dev/null 2>&1; then
-            terraform -chdir=terraform import \
-              -var-file=dev.tfvars \
-              'aws_s3_bucket.environment["dev"]' \
-              siva-task11-590852515231-dev
-          fi
-
       - name: Terraform Apply
         run: terraform -chdir=terraform apply -auto-approve -var-file=dev.tfvars
 
