@@ -1,4 +1,5 @@
-name: Multi Environment Terraform Deployment
+
+name: Multi env
 
 on:
   push:
@@ -6,87 +7,89 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
-  validate:
-    name: Validate - ${{ matrix.environment }}
+  plan:
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        environment:
-          - dev
-          - stage
-          - prod
+        environment: [dev, stage, prod]
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::590852515231:role/siva-github-actions-tf-role
+          aws-region: us-east-1
 
-      - name: Terraform Init
-        run: terraform -chdir=terraform init
+      - uses: hashicorp/setup-terraform@v3
 
-      - name: Terraform Validate
-        run: terraform -chdir=terraform validate
+      - run: terraform -chdir=terraform init
 
-      - name: Terraform Plan
-        run: terraform -chdir=terraform plan -var-file=${{ matrix.environment }}.tfvars
+      - run: terraform -chdir=terraform validate
 
-  dev:
-    name: Deploy to Dev
-    needs: validate
+      - run: terraform -chdir=terraform plan -var-file=${{ matrix.environment }}.tfvars
+
+  deploy-dev:
+    needs: plan
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: dev
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::590852515231:role/siva-github-actions-tf-role
+          aws-region: us-east-1
 
-      - name: Terraform Init
-        run: terraform -chdir=terraform init
+      - uses: hashicorp/setup-terraform@v3
 
-      - name: Terraform Apply - Dev
-        run: terraform -chdir=terraform apply -auto-approve -var-file=dev.tfvars
+      - run: terraform -chdir=terraform init
 
-  stage:
-    name: Deploy to Stage
-    needs: dev
+      - run: terraform -chdir=terraform apply -auto-approve -var-file=dev.tfvars
+
+  deploy-stage:
+    needs: deploy-dev
     runs-on: ubuntu-latest
     environment: stage
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::590852515231:role/siva-github-actions-tf-role
+          aws-region: us-east-1
 
-      - name: Terraform Init
-        run: terraform -chdir=terraform init
+      - uses: hashicorp/setup-terraform@v3
 
-      - name: Terraform Apply - Stage
-        run: terraform -chdir=terraform apply -auto-approve -var-file=stage.tfvars
+      - run: terraform -chdir=terraform init
 
-  prod:
-    name: Deploy to Prod
-    needs: stage
+      - run: terraform -chdir=terraform apply -auto-approve -var-file=stage.tfvars
+
+  deploy-prod:
+    needs: deploy-stage
     runs-on: ubuntu-latest
     environment: prod
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::590852515231:role/siva-github-actions-tf-role
+          aws-region: us-east-1
 
-      - name: Terraform Init
-        run: terraform -chdir=terraform init
+      - uses: hashicorp/setup-terraform@v3
 
-      - name: Terraform Apply - Prod
-        run: terraform -chdir=terraform apply -auto-approve -var-file=prod.tfvars
+      - run: terraform -chdir=terraform init
+
+      - run: terraform -chdir=terraform apply -auto-approve -var-file=prod.tfvars
+

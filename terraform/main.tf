@@ -1,5 +1,27 @@
-resource "terraform_data" "demo" {
+
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = "us-east-1"
+}
+
+resource "aws_s3_bucket" "environment" {
   for_each = toset([var.environment])
 
-  input = "Jenkins Day 2 Terraform Assignment-${each.key}"
+  bucket = "siva-task11-${each.key}"
+
+  tags = {
+    Name        = "siva-task11-${each.key}"
+    Environment = each.key
+    Project     = "Assignment11"
+    ManagedBy   = "Terraform"
+  }
 }
+
